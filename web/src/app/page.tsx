@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertControls } from "@/components/alert-controls";
+import { SignOut } from "@/components/sign-out";
 import { archiveFiltersFromSearchParams, type ArticleFilters } from "@/lib/archive-filters";
 import { formatDate } from "@/lib/format-date";
 import { getSourceLabel } from "@/lib/source-label";
@@ -159,7 +159,7 @@ export default function Home() {
               <h1 className="text-lg font-semibold tracking-tight">中国新闻档案</h1>
             </div>
           </div>
-          <AlertControls />
+          <SignOut />
         </div>
       </header>
 

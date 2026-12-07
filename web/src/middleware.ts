@@ -12,6 +12,14 @@ const publicPaths = new Set([
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (
+    pathname === "/api/alerts/send" ||
+    (pathname === "/api/alerts" && request.method === "POST") ||
+    (/^\/api\/alerts\/[^/]+$/.test(pathname) && request.method === "PATCH") ||
+    (/^\/api\/alerts\/[^/]+\/confirmations$/.test(pathname) && request.method === "POST")
+  ) {
+    return NextResponse.json({ error: "Email alerts are disabled." }, { status: 410 });
+  }
   if (publicPaths.has(pathname)) return NextResponse.next();
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;

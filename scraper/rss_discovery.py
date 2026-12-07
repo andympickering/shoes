@@ -18,6 +18,7 @@ from .adapters.bjnews import BjnewsAdapter
 from .adapters.cankaoxiaoxi import CankaoxiaoxiAdapter
 from .adapters.gmw import GmwAdapter
 from .adapters.people import PeopleAdapter
+from .adapters.xinhua import XinhuaAdapter
 
 
 FEED_URL = "https://plink.anyfeeder.com/people-daily"
@@ -323,6 +324,7 @@ def process_discoveries(
         | BjnewsAdapter
         | GmwAdapter
         | CankaoxiaoxiAdapter
+        | XinhuaAdapter
     ),
     robots_session: requests.Session | None = None,
     on_record_complete: Callable[[dict[str, Any], ProcessStats], None] | None = None,
@@ -613,4 +615,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    print("RSS discovery is disabled; use sitemap discovery instead.", file=sys.stderr)
+    sys.exit(1)

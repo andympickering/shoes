@@ -3,9 +3,8 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 ## Private site access
 
 The archive uses Supabase email/password authentication. All archive pages and
-data APIs require a valid session; only the sign-in and authentication callback
-routes, alert email links, and the separately protected alert-delivery endpoint
-are public.
+data APIs require a valid session; the sign-in and authentication callback
+routes and existing alert email links are public. Alert delivery is disabled.
 
 Configure these public Supabase project values in the web deployment and in
 `web/.env.local` for local development:
@@ -51,20 +50,11 @@ In Supabase Authentication settings:
    login page to request a new link. Recovery links use the Site URL, which
    should be an allowed redirect URL.
 
-## Alert confirmation emails
+## Email alerts
 
-The web server needs `RESEND_API_KEY`, `ALERTS_FROM_EMAIL`, and
-`ALERTS_SITE_URL` (the deployed HTTPS site URL). To send confirmations to
-other people, verify a domain in [Resend](https://resend.com/domains) and set
-`ALERTS_FROM_EMAIL` to an address at that domain. Resend's `resend.dev`
-sender is restricted to the email address associated with the Resend account.
-Set these variables in the deployment environment and redeploy after changing
-them. Keep the API key server-only.
-
-After updating the sender, use **Manage alerts > Resend confirmation** for
-pending recipients. Confirmation requests are limited to five per recipient
-and 50 per alert owner per UTC hour; if the limit has been reached, retry in
-the next hour.
+Email alerts and confirmation emails are disabled. Existing subscriptions are
+retained, and unsubscribe links remain available. Authentication invitations
+and password-recovery emails are separate from alerts.
 
 ## Getting Started
 

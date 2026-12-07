@@ -2,24 +2,13 @@
 
 Source code and supporting files for a software project.
 
-Guangming Online (`gmw`) uses daily sitemap discovery, followed by queued
-article extraction and the shared email alert workflow. Discovery reads the
-sitemaps advertised by `https://www.gmw.cn/robots.txt`; both discovery and
-extraction check each host's robots rules and crawl delay. Redirected articles
-are not fetched without a separate robots check. To run these stages manually:
+People's Daily (`people`) and Beijing News (`bjnews`) are the only scheduled
+sources. Their sitemap discoveries are followed by extraction of pending
+sitemap records. Other discovery workflows and email alerts are disabled;
+existing archive articles and alert subscriptions are retained. The archive
+still uses authentication emails for invitations and password recovery.
 
-```bash
-python -m scraper.sitemap_discovery --source gmw
-python -m scraper.scrape_pending --source gmw
-```
-
-The shared alert workflow waits for successful People's Daily, Beijing News,
-and Guangming Online extractions on the same UTC day.
-Alert emails link to the archive with the alert search and the email's UTC date
-pre-filled. The archive link searches that calendar day, regardless of the
-alert's configured lookback period.
-
-Archive search and alert results share a relevance ranking calculated at search
+Archive search uses a relevance ranking calculated at search
 time, including for previously scraped articles. For each search term, the body
 score is the number of occurrences per 1,000 story characters, with no match
 cap. Stories shorter than 80 characters contribute no body score, but can
@@ -28,19 +17,21 @@ and whitespace. Headline matches contribute 5 points each, up to 25 per term;
 headline-only searches use that bonus without a story-length cutoff. The archive
 displays scores to two decimal places while ranking uses unrounded scores.
 
-Cankaoxiaoxi (`cankaoxiaoxi`) uses its public keyword-search API to discover
-articles matching active alert terms from the previous 48 hours, then extracts
-the queued article pages. GitHub Actions runs both stages. To run them locally:
+To run either source's stages locally:
 
 ```bash
-python -m scraper.cankaoxiaoxi_search_discovery
-python -m scraper.scrape_pending --source cankaoxiaoxi
+python -m scraper.sitemap_discovery --source people
+python -m scraper.scrape_pending --source people
+python -m scraper.sitemap_discovery --source bjnews
+python -m scraper.scrape_pending --source bjnews
 ```
 
 ## Discovery scheduling
 
-Supabase Cron dispatches `.github/workflows/discovery-scheduler.yml` daily at
-16:03 UTC. GitHub Actions still runs the discovery workflows and scrapers; only
+Supabase Cron evaluates the dispatch daily at 16:03 UTC and dispatches
+`.github/workflows/discovery-scheduler.yml` every two days, anchored on
+2026-12-07 UTC. This preserves a 48-hour cadence across month and year
+boundaries. GitHub Actions still runs the discovery workflows and scrapers; only
 the timer is hosted by Supabase. The scheduler dispatches each discovery unless
 its workflow already has an active run.
 
@@ -59,10 +50,14 @@ Before applying `supabase/migrations/015_supabase_discovery_schedule.sql`:
    installs the extensions and schedules the daily HTTP dispatch to `master`.
 5. Apply `016_reschedule_discovery_dispatch.sql` to set the existing job to
    12:47 UTC.
-6. Apply `018_reschedule_discovery_dispatch.sql` to update it to 16:03 UTC.
+6. Apply `018_reschedule_discovery_dispatch.sql` and then
+   `019_every_two_days_sitemap_dispatch.sql`.
 
 If the 015 migration was already applied and the cron job is installed, apply
 the remaining migrations in order; do not rerun 015.
+Deploy the updated GitHub workflows and web app before applying migration 019.
+Cancel any already-running obsolete workflows separately; repository changes
+do not stop runs that are already in progress.
 
 The migration requires Supabase's `pg_cron`, `pg_net`, and Vault extensions.
 It also revokes `anon` and `authenticated` access to `pg_net`'s request and

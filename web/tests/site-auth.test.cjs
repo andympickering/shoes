@@ -73,3 +73,18 @@ test("verified users pass through and authentication outages fail closed", async
     else process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = previousKey;
   }
 });
+
+test("email alert delivery and subscription mutations are disabled", async () => {
+  const middleware = loadMiddleware();
+  for (const [url, method] of [
+    ["/api/alerts/send", "POST"],
+    ["/api/alerts", "POST"],
+    ["/api/alerts/123", "PATCH"],
+    ["/api/alerts/123/confirmations", "POST"],
+  ]) {
+    const response = await middleware(new NextRequest(`https://example.com${url}`, { method }));
+    assert.equal(response.status, 410, `${method} ${url}`);
+    assert.equal((await response.json()).error, "Email alerts are disabled.");
+  }
+  assert.equal((await middleware(new NextRequest("https://example.com/api/alerts/unsubscribe"))).status, 200);
+});

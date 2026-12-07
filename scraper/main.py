@@ -70,4 +70,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    print("Homepage scraping is disabled; use sitemap discovery instead.", file=sys.stderr)
+    sys.exit(1)

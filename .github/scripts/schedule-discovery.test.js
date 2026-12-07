@@ -74,10 +74,15 @@ test("discovery workflows do not enforce a crawl interval", () => {
   for (const file of [
     "people-sitemap.yml",
     "bjnews-sitemap.yml",
-    "gmw-sitemap.yml",
-    "cankaoxiaoxi-search.yml",
   ]) {
     const workflow = readFileSync(join(__dirname, "..", "workflows", file), "utf8");
     assert.doesNotMatch(workflow, /enforce_interval|steps\.interval|Check discovery interval/, file);
   }
+});
+
+test("scheduler dispatches only the two sitemap workflows", () => {
+  const workflow = readFileSync(join(__dirname, "..", "workflows", "discovery-scheduler.yml"), "utf8");
+  assert.deepEqual([...workflow.matchAll(/workflow:\s*(\S+)/g)].map((match) => match[1]), [
+    "people-sitemap.yml", "bjnews-sitemap.yml",
+  ]);
 });

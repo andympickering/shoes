@@ -1,5 +1,10 @@
 # Chinese News Archive: Project Plan
 
+> Historical plan: the current operational scope is limited to People's Daily
+> and Beijing News sitemap discovery every two days at 16:03 UTC, without email
+> alerts. See README.md for the active workflow; the proposals below are not
+> the current schedule or source list.
+
 ## Goal
 
 Build a searchable, durable archive of articles from People's Daily (人民网),
@@ -179,17 +184,18 @@ edits can be retained as versions.
   only through repository secrets.
 - Supabase Cron dispatches discovery workflows daily at 16:03 UTC unless an
   associated workflow is already active. Manual discovery remains available.
-- Xinhua discovery and extraction are disabled because automated search
-  requests were blocked. The previous implementation is retained in
-  [archive/xinhua](archive/xinhua/README.md); previously stored records remain
-  untouched.
-- Cankaoxiaoxi search discovery uses the publisher's public keyword API for
-  distinct active alert terms over the rolling previous 48 hours. It stores
-  discoveries before extracting queued article pages; requests are paced at
-  three seconds and article extraction checks robots rules and rejects
-  redirects. The current public search channel and site identifiers are
-  confirmed from the site configuration, and the client-style app identifier
-  is generated per run.
+- Cankaoxiaoxi and Xinhua use search discovery, run together in one workflow
+  (`search-scrape.yml`). For each active alert term the site's search is
+  queried once and the first 10 results (`SEARCH_RESULTS_PER_TERM`) are stored
+  as pending discoveries, then that site's queued pages are extracted before
+  the next site starts. Cankaoxiaoxi's API only returns newest-first results;
+  Both sites return the newest matches first. Requests are paced at three seconds,
+  article extraction checks robots rules and rejects redirects, and one site
+  failing does not stop the others. Xinhua's search host has returned HTTP
+  403/405 to automated requests and its robots.txt disallowed automation; this
+  was re-enabled at the owner's request, so expect it to fail until access
+  changes. Guangming's search requires a signed, bot-checked request, so it
+  remains on sitemap discovery.
 
 **Exit criteria:** repeat runs are idempotent; a missed or failed run can recover
 from persisted state; a source failure is visible; daily candidates are not

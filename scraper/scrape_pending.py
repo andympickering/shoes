@@ -6,8 +6,6 @@ from dotenv import load_dotenv
 from pathlib import Path
 
 from .adapters.bjnews import BjnewsAdapter
-from .adapters.cankaoxiaoxi import CankaoxiaoxiAdapter
-from .adapters.gmw import GmwAdapter
 from .adapters.people import PeopleAdapter
 from .rss_discovery import (
     ARTICLE_USER_AGENT,
@@ -25,12 +23,6 @@ JOBS_TABLE = "chnscraping_crawl_jobs"
 SOURCE_ADAPTERS = {
     "people": (PeopleAdapter, ARTICLE_USER_AGENT, alternate_people_domain_url),
     "bjnews": (BjnewsAdapter, BJNEWS_ARTICLE_USER_AGENT, None),
-    "gmw": (GmwAdapter, GmwAdapter.USER_AGENT, None),
-    "cankaoxiaoxi": (
-        CankaoxiaoxiAdapter,
-        CankaoxiaoxiAdapter.USER_AGENT,
-        None,
-    ),
 }
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env", override=True)
@@ -46,10 +38,7 @@ def main(source: str = "people") -> int:
             raise ValueError(f"Unsupported extraction source: {source}") from error
 
         supabase = SupabaseRest()
-        if source == "cankaoxiaoxi":
-            records = supabase.find_pending_records(MAX_RECORDS, source, "search")
-        else:
-            records = supabase.find_pending_records(MAX_RECORDS, source)
+        records = supabase.find_pending_records(MAX_RECORDS, source, "sitemap")
         if not records:
             print(f"No eligible {source} discoveries to process.")
             return 0
@@ -101,12 +90,7 @@ def main(source: str = "people") -> int:
                 f"{stats.failed} failed, {stats.restricted} restricted."
             )
 
-        if source == "cankaoxiaoxi":
-            adapter = CankaoxiaoxiAdapter(
-                delay_seconds=0, user_agent=user_agent, follow_redirects=False
-            )
-        else:
-            adapter = adapter_type(delay_seconds=0, user_agent=user_agent)
+        adapter = adapter_type(delay_seconds=0, user_agent=user_agent)
         try:
             stats = process_discoveries(
                 supabase,

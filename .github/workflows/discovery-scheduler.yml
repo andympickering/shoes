@@ -18,10 +18,6 @@ jobs:
             workflow: people-sitemap.yml
           - source: bjnews
             workflow: bjnews-sitemap.yml
-          - source: gmw
-            workflow: gmw-sitemap.yml
-          - source: cankaoxiaoxi
-            workflow: cankaoxiaoxi-search.yml
     concurrency:
       group: discovery-scheduler-${{ matrix.source }}
       cancel-in-progress: false

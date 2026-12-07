@@ -57,7 +57,7 @@ class ScrapePendingTests(unittest.TestCase):
         with patch("scraper.scrape_pending.process_discoveries", side_effect=process_records):
             self.assertEqual(main(), 0)
 
-        supabase.find_pending_records.assert_called_once_with(MAX_RECORDS, "people")
+        supabase.find_pending_records.assert_called_once_with(MAX_RECORDS, "people", "sitemap")
         job_create = supabase.request.call_args_list[0]
         self.assertEqual(job_create.args[:2], ("POST", JOBS_TABLE))
         self.assertEqual(job_create.kwargs["payload"][0]["job_type"], "manual")
@@ -128,7 +128,7 @@ class ScrapePendingTests(unittest.TestCase):
 
         self.assertEqual(main(source="bjnews"), 0)
 
-        supabase.find_pending_records.assert_called_once_with(MAX_RECORDS, "bjnews")
+        supabase.find_pending_records.assert_called_once_with(MAX_RECORDS, "bjnews", "sitemap")
         self.assertEqual(
             supabase.request.call_args_list[0].kwargs["payload"][0]["source"],
             "bjnews",
@@ -144,48 +144,10 @@ class ScrapePendingTests(unittest.TestCase):
         )
 
     @patch("scraper.scrape_pending.SupabaseRest")
-    def test_rejects_disabled_xinhua_without_connecting(self, supabase_factory):
-        self.assertEqual(main("xinhua"), 1)
+    def test_rejects_other_sources_without_connecting(self, supabase_factory):
+        for source in ("unknown", "gmw", "xinhua", "cankaoxiaoxi"):
+            self.assertEqual(main(source), 1)
         supabase_factory.assert_not_called()
-
-    @patch("scraper.scrape_pending.process_discoveries")
-    @patch("scraper.scrape_pending.SupabaseRest")
-    def test_runs_cankaoxiaoxi_search_extraction(
-        self, supabase_factory, process_records
-    ):
-        supabase = MagicMock()
-        supabase.find_pending_records.return_value = [
-            {"id": "record", "discovered_url": "https://ckxxapp.ckxx.net/pages/2026/11/19/article.html"}
-        ]
-        supabase.request.return_value = [{"id": "job"}]
-        supabase_factory.return_value = supabase
-        process_records.return_value = ProcessStats(extracted=1)
-
-        self.assertEqual(main("cankaoxiaoxi"), 0)
-
-        supabase.find_pending_records.assert_called_once_with(
-            MAX_RECORDS, "cankaoxiaoxi", "search"
-        )
-        self.assertEqual(process_records.call_args.args[2].source_id, "cankaoxiaoxi")
-        self.assertFalse(process_records.call_args.args[2].follow_redirects)
-        self.assertEqual(process_records.call_args.kwargs["source"], "cankaoxiaoxi")
-        self.assertIsNone(process_records.call_args.kwargs["alternate_url_for"])
-
-    @patch("scraper.scrape_pending.process_discoveries")
-    @patch("scraper.scrape_pending.SupabaseRest")
-    def test_runs_gmw_sitemap_extraction(self, supabase_factory, process_records):
-        supabase = MagicMock()
-        supabase.find_pending_records.return_value = [
-            {"id": "record", "discovered_url": "https://news.gmw.cn/2026-11/19/content_1.htm"}
-        ]
-        supabase.request.return_value = [{"id": "job"}]
-        supabase_factory.return_value = supabase
-        process_records.return_value = ProcessStats(extracted=1)
-        self.assertEqual(main("gmw"), 0)
-        supabase.find_pending_records.assert_called_once_with(MAX_RECORDS, "gmw")
-        self.assertEqual(process_records.call_args.args[2].source_id, "gmw")
-        self.assertEqual(process_records.call_args.kwargs["source"], "gmw")
-        self.assertIsNone(process_records.call_args.kwargs["alternate_url_for"])
 
 
 if __name__ == "__main__":

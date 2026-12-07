@@ -376,6 +376,8 @@ def main(source: str = SOURCE) -> int:
     failed_count = 0
 
     try:
+        if source not in (SOURCE, "bjnews"):
+            raise ValueError(f"Sitemap discovery is disabled for source: {source}")
         try:
             config = SITEMAP_SOURCES[source]
         except KeyError as error:
@@ -484,5 +486,5 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(description="Discover article URLs from publisher sitemaps")
-    parser.add_argument("--source", choices=sorted(SITEMAP_SOURCES), default=SOURCE)
+    parser.add_argument("--source", choices=(SOURCE, "bjnews"), default=SOURCE)
     sys.exit(main(parser.parse_args().source))

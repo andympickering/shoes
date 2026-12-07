@@ -104,6 +104,12 @@ Sitemap: http://www.people.cn/sitemap_index.xml
             fetch_document(session, BJNEWS_ROBOTS_URL, 0, None, ("bjnews.com.cn",))
         self.assertEqual(session.get.call_count, 1)
 
+    @patch("scraper.sitemap_discovery.SupabaseRest")
+    def test_main_rejects_other_sources_before_connecting(self, supabase_factory):
+        for source in ("gmw", "xinhua", "unknown"):
+            self.assertEqual(main(source), 1)
+        supabase_factory.assert_not_called()
+
     @patch("scraper.sitemap_discovery.read_sitemap_urls")
     @patch("scraper.sitemap_discovery.SupabaseRest")
     def test_main_records_failed_robots_fetch(self, supabase_factory, read_sitemaps):
